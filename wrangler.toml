@@ -20,3 +20,7 @@ binding = "DB"
 database_name = "muse-telegram-coordinator"
 database_id = "f7bc2e12-dee7-42ff-9ecd-176beb7cd0e2"
 migrations_dir = "migrations"
+
+# Bật Workers Logs để chẩn đoán webhook (xem trong dashboard → Observability).
+[observability]
+enabled = true

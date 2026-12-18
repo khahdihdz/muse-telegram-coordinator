@@ -35,13 +35,20 @@ export class TelegramClient {
 
   private async call(method: string, payload: Record<string, unknown>): Promise<void> {
     try {
-      await this.fetchFn(`https://api.telegram.org/bot${this.token}/${method}`, {
+      const res = await this.fetchFn(`https://api.telegram.org/bot${this.token}/${method}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-    } catch {
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        console.error(`Telegram ${method} failed`, res.status, body.slice(0, 300));
+      } else {
+        console.log(`Telegram ${method} ok`, res.status);
+      }
+    } catch (err) {
       // Không để lỗi gửi tin làm sập webhook; Telegram sẽ không retry vô hạn.
+      console.error(`Telegram ${method} fetch error`, err);
     }
   }
 

@@ -37,6 +37,15 @@ export async function handleFetch(request: Request, env: Env): Promise<Response>
     return new Response("Bad request", { status: 400 });
   }
 
+  console.log(
+    "webhook update",
+    JSON.stringify({
+      update_id: update.update_id,
+      kind: update.callback_query ? "callback_query" : update.message ? "message" : "other",
+      text: update.message?.text?.slice(0, 40) ?? null,
+      has_from: Boolean(update.message?.from ?? update.callback_query?.from),
+    }),
+  );
   const coordinator = Coordinator.fromEnv(
     new D1Store(env.DB),
     new TelegramClient(env.TELEGRAM_BOT_TOKEN),
