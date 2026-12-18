@@ -16,5 +16,5 @@ crons = ["0 * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "muse-telegram-coordinator"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "f7bc2e12-dee7-42ff-9ecd-176beb7cd0e2"
 migrations_dir = "migrations"
