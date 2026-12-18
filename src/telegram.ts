@@ -32,7 +32,9 @@ export class TelegramClient {
 
   constructor(
     token: string,
-    private readonly fetchFn: FetchFn = fetch,
+    // Không gán thẳng `fetch` làm giá trị mặc định: trên Cloudflare Workers,
+    // gọi fetch qua thuộc tính của object sẽ lỗi "Illegal invocation".
+    private readonly fetchFn: FetchFn = (input, init) => fetch(input, init),
   ) {
     // Secret dán từ điện thoại dễ dính khoảng trắng/xuống dòng ở hai đầu,
     // làm URL gọi Telegram API không hợp lệ và fetch lỗi ngay lập tức.
