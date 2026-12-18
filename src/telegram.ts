@@ -28,10 +28,16 @@ export interface TelegramUpdate {
 type FetchFn = typeof fetch;
 
 export class TelegramClient {
+  private readonly token: string;
+
   constructor(
-    private readonly token: string,
+    token: string,
     private readonly fetchFn: FetchFn = fetch,
-  ) {}
+  ) {
+    // Secret dán từ điện thoại dễ dính khoảng trắng/xuống dòng ở hai đầu,
+    // làm URL gọi Telegram API không hợp lệ và fetch lỗi ngay lập tức.
+    this.token = (token ?? "").trim();
+  }
 
   private async call(method: string, payload: Record<string, unknown>): Promise<void> {
     try {
@@ -48,7 +54,9 @@ export class TelegramClient {
       }
     } catch (err) {
       // Không để lỗi gửi tin làm sập webhook; Telegram sẽ không retry vô hạn.
-      console.error(`Telegram ${method} fetch error`, err);
+      console.error(
+        `Telegram ${method} fetch error: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 

@@ -26,7 +26,8 @@ export async function handleFetch(request: Request, env: Env): Promise<Response>
 
   // Fail closed: chưa đặt secret thì không nhận webhook.
   const secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
-  if (!env.TELEGRAM_WEBHOOK_SECRET || !timingSafeEqual(secret, env.TELEGRAM_WEBHOOK_SECRET)) {
+  const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET ?? "").trim();
+  if (!expectedSecret || !timingSafeEqual(secret, expectedSecret)) {
     return new Response("Unauthorized", { status: 401 });
   }
 
