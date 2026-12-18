@@ -7,9 +7,11 @@ name = "muse-telegram-coordinator"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
 
-# Cron mỗi giờ: nhắc việc quá deadline (chống spam 6 giờ/lần trong code).
-[triggers]
-crons = ["0 * * * *"]
+# Cron nhắc việc quá deadline: ĐÃ TẮT (2026-12-18) vì tài khoản đã dùng hết
+# 5 cron trigger của Workers Free. Admin nhắc tay bằng lệnh /remind.
+# Muốn bật lại khi còn slot cron, bỏ dấu # ở 2 dòng dưới rồi deploy lại:
+# [triggers]
+# crons = ["0 * * * *"]
 
 # D1: tạo database tên "muse-telegram-coordinator" trên Cloudflare dashboard,
 # rồi thay database_id bên dưới bằng ID thật (xem README.md, sửa qua GitHub web).

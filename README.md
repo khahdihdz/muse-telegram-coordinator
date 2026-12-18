@@ -17,7 +17,7 @@ Giới hạn cần biết rõ:
 
 - **Cloudflare Workers** (TypeScript): nhận webhook Telegram tại `POST /webhook`, kiểm tra header `X-Telegram-Bot-Api-Secret-Token`; `GET /` và `GET /health` trả trạng thái, không lộ secret.
 - **Cloudflare D1**: bảng `workers`, `invites` (chỉ lưu SHA-256 của mã mời), `tasks`, `assignments`. Schema ở `migrations/0001_init.sql`.
-- **Cron mỗi giờ**: nhắc việc quá deadline cho worker và admin, tối thiểu 6 giờ mới nhắc lại một việc.
+- **Nhắc việc quá deadline**: cron tự động đang **tắt** (tài khoản đã hết 5 cron trigger của Workers Free); admin nhắc tay bằng `/remind <mã việc>`. Bật lại cron theo hướng dẫn trong `wrangler.toml` khi còn slot.
 - **GitHub Actions**: push lên `main` là tự chạy typecheck, test, áp dụng D1 migrations, deploy Worker, đặt secrets và đăng ký webhook.
 
 ## Chuẩn bị (chỉ bằng điện thoại)
@@ -123,7 +123,7 @@ Worker nhận tin việc kèm nút **▶️ Nhận việc** / **⚠️ Báo lỗ
 
 Trạng thái việc: `pending` chờ nhận → `accepted` đang làm → `submitted` chờ duyệt → `approved` đã duyệt; ngoài ra `returned` bị trả lại, `error` worker báo lỗi, `cancelled` đã hủy.
 
-Việc quá deadline chưa xong sẽ được cron nhắc mỗi giờ (tối thiểu 6 giờ/lần cho mỗi việc) tới worker và admin.
+Việc quá deadline chưa xong: admin nhắc tay bằng `/remind <mã việc>` (cron nhắc tự động đang tắt, xem `wrangler.toml`).
 
 ## Danh sách lệnh
 
