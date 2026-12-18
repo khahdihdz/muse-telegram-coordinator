@@ -1,0 +1,20 @@
+# Cloudflare Workers — bot điều phối 20 Muse.
+# Secrets (TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, ADMIN_TELEGRAM_IDS)
+# KHÔNG ghi ở đây. Đặt bằng GitHub Secrets (workflow tự đồng bộ sang
+# Cloudflare) hoặc `wrangler secret put`. Xem README.md.
+
+name = "muse-telegram-coordinator"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+# Cron mỗi giờ: nhắc việc quá deadline (chống spam 6 giờ/lần trong code).
+[triggers]
+crons = ["0 * * * *"]
+
+# D1: tạo database tên "muse-telegram-coordinator" trên Cloudflare dashboard,
+# rồi thay database_id bên dưới bằng ID thật (xem README.md, sửa qua GitHub web).
+[[d1_databases]]
+binding = "DB"
+database_name = "muse-telegram-coordinator"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
