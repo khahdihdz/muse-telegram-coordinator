@@ -106,7 +106,7 @@ export async function buildOnlineReport(
     fetchJson<Record<string, unknown>>(fetchFn, urls.laugame),
   ]);
 
-  const lines = ["<b>📊 Thống kê online</b>", ""];
+  const lines = ["<b>🍲 Lẩu Online — Thống kê online</b>", ""];
 
   lines.push("<b>🎲 Cờ Tỷ Phú 3D</b>");
   if (cotyphuRaw && cotyphuRaw.ok) {

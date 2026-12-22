@@ -16,9 +16,9 @@ import type { TelegramClient, TelegramUpdate } from "./telegram";
 import type { StatsUpdaterNamespace } from "./types";
 
 export const HELP_TEXT = [
-  "<b>📊 Bot thống kê online</b>",
+  "<b>🍲 Lẩu Online — Thống kê online</b>",
   "",
-  "Bot chỉ theo dõi thống kê <b>Cờ Tỷ Phú 3D</b> + <b>Lẩu Game</b>. Tin thống kê được ghim trong chat này và tự sửa số liệu mỗi 15 phút.",
+  "Lẩu Online chỉ theo dõi thống kê <b>Cờ Tỷ Phú 3D</b> + <b>Lẩu Game</b>. Tin thống kê được ghim trong chat này và tự sửa số liệu mỗi 15 phút.",
   "",
   "/online — xem thống kê + bật tự cập nhật tin ghim (alias /thongke, /batthongke)",
   "/tatthongke — tắt tự động cập nhật",

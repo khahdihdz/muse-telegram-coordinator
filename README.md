@@ -1,6 +1,6 @@
-# Bot Telegram thống kê online
+# Lẩu Online — Bot Telegram thống kê online
 
-Bot Telegram **chỉ làm thống kê**: theo dõi số phòng/người đang chơi
+**Lẩu Online** là bot Telegram **chỉ làm thống kê**: theo dõi số phòng/người đang chơi
 **Cờ Tỷ Phú 3D** và lượt online/truy cập **Lẩu Game**, chạy trên
 Cloudflare Workers, quản trị hoàn toàn bằng điện thoại.
 
@@ -54,7 +54,7 @@ Cloudflare), không ghi vào code và không gửi qua chat:
 - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WORKER_URL` — cho
   bước deploy + đăng ký webhook.
 
-Tên hiển thị của bot (ví dụ "Lẩu Muse Team") đổi trong **@BotFather**
+Tên hiển thị của bot là **Lẩu Online** (đổi trong **@BotFather**
 (`/setname`), code không đổi được.
 
 ## Phát triển
