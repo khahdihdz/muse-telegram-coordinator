@@ -197,7 +197,7 @@ describe("StatsUpdater (tin ghim tự cập nhật)", () => {
   });
 });
 
-describe("lệnh /online + /tatthongke qua Coordinator", () => {
+describe("lệnh /online + /tatthongke qua bot", () => {
   function fakeNamespace() {
     const paths: string[] = [];
     const ns: StatsUpdaterNamespace = {
@@ -230,11 +230,11 @@ describe("lệnh /online + /tatthongke qua Coordinator", () => {
     expect(h.lastTo(ADMIN)?.text).toContain("Đã tắt tự động cập nhật thống kê");
   });
 
-  it("người thường không dùng được /tatthongke", async () => {
+  it("người lạ /tatthongke bị bỏ qua im lặng", async () => {
     const { ns, paths } = fakeNamespace();
     const h = makeHarness([ADMIN], { statsUpdater: ns });
     await h.send(1001, "/tatthongke");
     expect(paths).toEqual([]);
-    expect(h.lastTo(1001)?.text).toContain("chỉ dành cho admin");
+    expect(h.sent).toEqual([]);
   });
 });

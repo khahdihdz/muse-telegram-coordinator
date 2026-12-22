@@ -20,8 +20,8 @@ function fakeStatsFetch(behavior: "ok" | "down") {
   }) as typeof fetch;
 }
 
-describe("lệnh /online", () => {
-  it("admin nhận báo cáo cả hai nguồn", async () => {
+describe("bot chỉ thống kê", () => {
+  it("admin /online nhận báo cáo cả hai nguồn (chưa có updater)", async () => {
     const h = makeHarness([ADMIN], { statsFetch: fakeStatsFetch("ok") });
     await h.send(ADMIN, "/online");
     const text = h.lastTo(ADMIN)?.text ?? "";
@@ -32,12 +32,34 @@ describe("lệnh /online", () => {
     expect(text).toContain("1.500");
   });
 
-  it("alias /thongke hoạt động, người thường bị chặn", async () => {
+  it("alias /thongke và /batthongke hoạt động", async () => {
     const h = makeHarness([ADMIN], { statsFetch: fakeStatsFetch("ok") });
     await h.send(ADMIN, "/thongke");
     expect(h.lastTo(ADMIN)?.text).toContain("Thống kê online");
+    await h.send(ADMIN, "/batthongke");
+    expect(h.lastTo(ADMIN)?.text).toContain("Thống kê online");
+  });
+
+  it("người lạ bị bỏ qua im lặng, kể cả /start và /online", async () => {
+    const h = makeHarness([ADMIN], { statsFetch: fakeStatsFetch("ok") });
+    await h.send(1001, "/start");
     await h.send(1001, "/online");
-    expect(h.lastTo(1001)?.text).toContain("chỉ dành cho admin");
+    await h.send(1001, "/help");
+    expect(h.sent).toEqual([]);
+  });
+
+  it("/help chỉ còn lệnh thống kê, lệnh cũ báo không tồn tại", async () => {
+    const h = makeHarness([ADMIN], { statsFetch: fakeStatsFetch("ok") });
+    await h.send(ADMIN, "/help");
+    const help = h.lastTo(ADMIN)?.text ?? "";
+    expect(help).toContain("/online");
+    expect(help).toContain("/tatthongke");
+    expect(help).not.toContain("/task");
+    expect(help).not.toContain("muse-01");
+    await h.send(ADMIN, "/queue");
+    expect(h.lastTo(ADMIN)?.text).toContain("chỉ còn thống kê");
+    await h.send(ADMIN, "xin chào");
+    expect(h.lastTo(ADMIN)?.text).toContain("/help");
   });
 
   it("server thống kê sập thì báo rõ, không vỡ bot", async () => {

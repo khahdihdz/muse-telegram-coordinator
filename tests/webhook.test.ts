@@ -3,7 +3,6 @@ import { handleFetch } from "../src/index";
 import type { Env } from "../src/types";
 
 const env = {
-  DB: {} as D1Database,
   TELEGRAM_BOT_TOKEN: "TEST_TOKEN",
   TELEGRAM_WEBHOOK_SECRET: "webhook-secret-test",
   ADMIN_TELEGRAM_IDS: "999",

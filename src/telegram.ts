@@ -1,8 +1,3 @@
-export interface InlineButton {
-  text: string;
-  callback_data: string;
-}
-
 export interface TelegramUser {
   id: number;
   username?: string;
@@ -16,12 +11,6 @@ export interface TelegramUpdate {
     from?: TelegramUser;
     chat: { id: number; type: string };
     text?: string;
-  };
-  callback_query?: {
-    id: string;
-    from: TelegramUser;
-    message?: { message_id: number; chat: { id: number; type: string } };
-    data?: string;
   };
 }
 
@@ -75,25 +64,13 @@ export class TelegramClient {
     }
   }
 
-  private async call(method: string, payload: Record<string, unknown>): Promise<void> {
-    await this.callRaw(method, payload);
-  }
-
-  async sendMessage(
-    chatId: number,
-    text: string,
-    buttons?: InlineButton[][],
-  ): Promise<void> {
-    const payload: Record<string, unknown> = {
+  async sendMessage(chatId: number, text: string): Promise<void> {
+    await this.callRaw("sendMessage", {
       chat_id: chatId,
       text,
       parse_mode: "HTML",
       link_preview_options: { is_disabled: true },
-    };
-    if (buttons && buttons.length > 0) {
-      payload.reply_markup = { inline_keyboard: buttons };
-    }
-    await this.call("sendMessage", payload);
+    });
   }
 
   /** Gửi tin và trả message_id (null nếu gửi thất bại). */
@@ -146,12 +123,5 @@ export class TelegramClient {
       disable_notification: true,
     });
     return res.ok;
-  }
-
-  async answerCallback(callbackQueryId: string, text?: string): Promise<void> {
-    await this.call("answerCallbackQuery", {
-      callback_query_id: callbackQueryId,
-      ...(text ? { text } : {}),
-    });
   }
 }

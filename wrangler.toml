@@ -1,4 +1,5 @@
-# Cloudflare Workers — bot điều phối 20 Muse.
+# Cloudflare Workers — bot Telegram chỉ thống kê online
+# (Cờ Tỷ Phú 3D + Lẩu Game, tin ghim tự sửa số liệu mỗi 15 phút).
 # Secrets (TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, ADMIN_TELEGRAM_IDS)
 # KHÔNG ghi ở đây. Đặt bằng GitHub Secrets (workflow tự đồng bộ sang
 # Cloudflare) hoặc `wrangler secret put`. Xem README.md.
@@ -7,19 +8,16 @@ name = "muse-telegram-coordinator"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
 
-# Cron nhắc việc quá deadline: ĐÃ TẮT (2026-12-18) vì tài khoản đã dùng hết
-# 5 cron trigger của Workers Free. Admin nhắc tay bằng lệnh /remind.
-# Muốn bật lại khi còn slot cron, bỏ dấu # ở 2 dòng dưới rồi deploy lại:
-# [triggers]
-# crons = ["0 * * * *"]
-
-# D1: tạo database tên "muse-telegram-coordinator" trên Cloudflare dashboard,
-# rồi thay database_id bên dưới bằng ID thật (xem README.md, sửa qua GitHub web).
+# LƯU Ý: binding D1 dưới đây code không còn dùng nữa (bot đã bỏ toàn bộ
+# tính năng điều phối 20 slot ngày 2026-12-22). Nó còn ở đây chỉ vì
+# workflow GitHub Actions có bước `wrangler d1 migrations apply DB --remote`
+# và bước đó lỗi nếu không thấy binding DB, làm deploy gãy. Database và dữ
+# liệu cũ được giữ nguyên để rollback. Muốn gỡ hẳn: xóa bước migrations
+# trong .github/workflows/deploy.yml (qua GitHub web) rồi xóa block này.
 [[d1_databases]]
 binding = "DB"
 database_name = "muse-telegram-coordinator"
 database_id = "f7bc2e12-dee7-42ff-9ecd-176beb7cd0e2"
-migrations_dir = "migrations"
 
 # Service binding nội bộ tới hai worker thống kê cho lệnh /online.
 # Cloudflare chặn worker gọi địa chỉ workers.dev của worker khác cùng tài

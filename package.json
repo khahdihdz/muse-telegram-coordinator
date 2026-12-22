@@ -1,1 +1,22 @@
-{"description":"Telegram bot điều phối 20 Muse (Cloudflare Workers + D1). Bot giao việc cho người phụ trách từng tài khoản Muse, không tự đăng nhập hay gửi prompt vào Muse.","devDependencies":{"@cloudflare/workers-types":"^5.0.0","@types/node":"^22.20.8","typescript":"^5.9.0","vitest":"^3.0.0","wrangler":"^4.0.0"},"name":"muse-telegram-coordinator","private":true,"scripts":{"build":"wrangler deploy --dry-run --outdir dist","db:migrate:local":"wrangler d1 migrations apply DB --local","db:migrate:remote":"wrangler d1 migrations apply DB --remote","deploy":"wrangler deploy","dev":"wrangler dev","dry-run":"wrangler deploy --dry-run --outdir dist","test":"vitest run","typecheck":"tsc --noEmit"},"type":"module","version":"1.0.0"}
+{
+  "description": "Bot Telegram chỉ thống kê online Cờ Tỷ Phú 3D + Lẩu Game (Cloudflare Workers, tin ghim tự cập nhật 15 phút/lần).",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.0.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.0",
+    "vitest": "^3.0.0",
+    "wrangler": "^4.0.0"
+  },
+  "name": "muse-telegram-coordinator",
+  "private": true,
+  "scripts": {
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "dry-run": "wrangler deploy --dry-run --outdir dist",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

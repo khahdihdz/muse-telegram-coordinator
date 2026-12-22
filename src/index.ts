@@ -1,5 +1,4 @@
-import { Coordinator } from "./coordinator";
-import { D1Store } from "./d1-store";
+import { StatsBot } from "./bot";
 import { TelegramClient, type TelegramUpdate } from "./telegram";
 import type { Env } from "./types";
 
@@ -45,19 +44,18 @@ export async function handleFetch(request: Request, env: Env): Promise<Response>
     "webhook update",
     JSON.stringify({
       update_id: update.update_id,
-      kind: update.callback_query ? "callback_query" : update.message ? "message" : "other",
+      kind: update.message ? "message" : "other",
       text: update.message?.text?.slice(0, 40) ?? null,
-      has_from: Boolean(update.message?.from ?? update.callback_query?.from),
+      has_from: Boolean(update.message?.from),
     }),
   );
-  const coordinator = Coordinator.fromEnv(
-    new D1Store(env.DB),
+  const bot = StatsBot.fromEnv(
     new TelegramClient(env.TELEGRAM_BOT_TOKEN),
     env.ADMIN_TELEGRAM_IDS,
     env,
   );
   try {
-    await coordinator.handleUpdate(update);
+    await bot.handleUpdate(update);
   } catch (err) {
     console.error("handleUpdate failed", err);
     // Vẫn trả 200 để Telegram không gửi lại update gây lỗi lặp vô hạn.
@@ -68,15 +66,5 @@ export async function handleFetch(request: Request, env: Env): Promise<Response>
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     return handleFetch(request, env);
-  },
-
-  async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
-    const coordinator = Coordinator.fromEnv(
-      new D1Store(env.DB),
-      new TelegramClient(env.TELEGRAM_BOT_TOKEN),
-      env.ADMIN_TELEGRAM_IDS,
-      env,
-    );
-    await coordinator.runCron();
   },
 };
