@@ -3,6 +3,9 @@ import { D1Store } from "./d1-store";
 import { TelegramClient, type TelegramUpdate } from "./telegram";
 import type { Env } from "./types";
 
+// Durable Object tự sửa tin thống kê ghim mỗi 15 phút (xem stats-updater.ts).
+export { StatsUpdater } from "./stats-updater";
+
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;

@@ -1,6 +1,8 @@
 // Thống kê online cho lệnh /online: Cờ Tỷ Phú 3D (phòng/người chơi) và
-// Lẩu Game (lượt xem/người đang online). Đọc từ hai endpoint /stats công
-// khai; lỗi mạng thì báo rõ phần nào không lấy được, không làm sập bot.
+// Lẩu Game (lượt xem/người đang online). Trên production đọc qua service
+// binding nội bộ (Cloudflare chặn worker gọi workers.dev của worker khác
+// cùng tài khoản); không có binding thì fetch URL công khai như cũ.
+// Lỗi mạng thì báo rõ phần nào không lấy được, không làm sập bot.
 
 export interface StatsUrls {
   cotyphu: string;
@@ -29,6 +31,52 @@ export interface LaugameStats {
 }
 
 type FetchFn = typeof fetch;
+
+/** Service binding tới worker khác (chỉ cần fetch). */
+export interface StatsServiceBinding {
+  fetch(input: string | Request, init?: RequestInit): Promise<Response>;
+}
+
+export interface StatsBindings {
+  SIGNALING?: StatsServiceBinding;
+  LAUGAME_STATS?: StatsServiceBinding;
+}
+
+/**
+ * Tạo fetch cho thống kê: URL của cotyphu-signaling/laugame-stats đi qua
+ * service binding nếu có, còn lại (URL ghi đè khác, test local) dùng fetch
+ * công khai. Host nội bộ khi qua binding không quan trọng, worker đích chỉ
+ * nhìn pathname.
+ */
+export function makeStatsFetch(
+  bindings?: StatsBindings,
+  publicFetch: FetchFn = (input, init) => fetch(input, init),
+): FetchFn {
+  return async (input, init) => {
+    const url = new URL(
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+    );
+    const headers = { Accept: "application/json" };
+    if (bindings?.SIGNALING && url.hostname.startsWith("cotyphu-signaling")) {
+      return bindings.SIGNALING.fetch(new Request("https://cotyphu-signaling/stats", { headers }));
+    }
+    if (bindings?.LAUGAME_STATS && url.hostname.startsWith("laugame-stats")) {
+      return bindings.LAUGAME_STATS.fetch(new Request("https://laugame-stats/stats", { headers }));
+    }
+    return publicFetch(input, init);
+  };
+}
+
+/** Thêm dòng giờ cập nhật (Asia/Saigon) cho tin thống kê tự động. */
+export function appendAutoUpdateFooter(report: string, nowMs: number): string {
+  const hhmm = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Saigon",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(nowMs));
+  return `${report}\n\n🕐 Cập nhật lúc ${hhmm} (tự động 15 phút/lần)`;
+}
 
 async function fetchJson<T>(fetchFn: FetchFn, url: string): Promise<T | null> {
   try {

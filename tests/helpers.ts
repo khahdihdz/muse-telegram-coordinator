@@ -138,7 +138,10 @@ export interface SentMessage {
 
 export function makeHarness(
   adminIds = [999],
-  options?: { statsFetch?: typeof fetch },
+  options?: {
+    statsFetch?: typeof fetch;
+    statsUpdater?: import("../src/types").StatsUpdaterNamespace;
+  },
 ) {
   const store = new MemoryStore();
   const sent: SentMessage[] = [];
@@ -165,6 +168,7 @@ export function makeHarness(
     adminIds,
     now: () => now,
     statsFetch: options?.statsFetch,
+    statsUpdater: options?.statsUpdater,
   });
 
   let updateId = 1;

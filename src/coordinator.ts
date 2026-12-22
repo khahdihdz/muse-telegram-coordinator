@@ -16,12 +16,20 @@ import {
   parseSlot,
   parseTaskCommand,
 } from "./parse";
-import { DEFAULT_STATS_URLS, buildOnlineReport, type StatsUrls } from "./stats";
+import {
+  DEFAULT_STATS_URLS,
+  buildOnlineReport,
+  makeStatsFetch,
+  type StatsBindings,
+  type StatsUrls,
+} from "./stats";
+import { STATS_UPDATER_NAME } from "./stats-updater";
 import type { InlineButton, TelegramClient, TelegramUpdate, TelegramUser } from "./telegram";
 import {
   OPEN_STATUSES,
   type AssignmentStatus,
   type AssignmentWithTask,
+  type StatsUpdaterNamespace,
   type Store,
 } from "./types";
 
@@ -48,7 +56,8 @@ const HELP_TEXT = [
   "/queue — việc đang mở",
   "/remind &lt;mã việc&gt; — nhắc worker thủ công",
   "/cancel &lt;mã task&gt; — hủy task",
-  "/online — thống kê online Cờ Tỷ Phú 3D + Lẩu Game (alias /thongke)",
+  "/online — thống kê online Cờ Tỷ Phú 3D + Lẩu Game, bật tự sửa tin ghim 15 phút/lần (alias /thongke)",
+  "/tatthongke — tắt tự động cập nhật thống kê",
 ].join("\n");
 
 export interface CoordinatorOptions {
@@ -56,6 +65,7 @@ export interface CoordinatorOptions {
   now?: () => number;
   statsFetch?: typeof fetch;
   statsUrls?: StatsUrls;
+  statsUpdater?: StatsUpdaterNamespace;
 }
 
 export class Coordinator {
@@ -63,6 +73,7 @@ export class Coordinator {
   private readonly now: () => number;
   private readonly statsFetch: typeof fetch;
   private readonly statsUrls: StatsUrls;
+  private readonly statsUpdater?: StatsUpdaterNamespace;
 
   constructor(
     private readonly store: Store,
@@ -71,22 +82,32 @@ export class Coordinator {
   ) {
     this.adminIds = options.adminIds;
     this.now = options.now ?? (() => Date.now());
-    this.statsFetch = options.statsFetch ?? fetch;
+    // Không gán thẳng `fetch`: gọi qua thuộc tính object trên Workers dễ
+    // lỗi "Illegal invocation" (xem telegram.ts).
+    this.statsFetch = options.statsFetch ?? ((input, init) => fetch(input, init));
     this.statsUrls = options.statsUrls ?? DEFAULT_STATS_URLS;
+    this.statsUpdater = options.statsUpdater;
   }
 
   static fromEnv(
     store: Store,
     tg: TelegramClient,
     adminIdsRaw: string | undefined,
-    statsEnv?: { COTYPHU_STATS_URL?: string; LAUGAME_STATS_URL?: string },
+    statsEnv?: {
+      COTYPHU_STATS_URL?: string;
+      LAUGAME_STATS_URL?: string;
+      STATS_UPDATER?: StatsUpdaterNamespace;
+    } & StatsBindings,
   ): Coordinator {
     return new Coordinator(store, tg, {
       adminIds: parseAdminIds(adminIdsRaw),
+      // Ưu tiên service binding nội bộ; không có thì fetch URL công khai.
+      statsFetch: makeStatsFetch(statsEnv),
       statsUrls: {
         cotyphu: statsEnv?.COTYPHU_STATS_URL || DEFAULT_STATS_URLS.cotyphu,
         laugame: statsEnv?.LAUGAME_STATS_URL || DEFAULT_STATS_URLS.laugame,
       },
+      statsUpdater: statsEnv?.STATS_UPDATER,
     });
   }
 
@@ -140,6 +161,7 @@ export class Coordinator {
       case "remind":
       case "online":
       case "thongke":
+      case "tatthongke":
         if (!this.isAdmin(user.id)) {
           await this.tg.sendMessage(chatId, "⛔ Lệnh này chỉ dành cho admin.");
           return;
@@ -177,6 +199,8 @@ export class Coordinator {
       case "online":
       case "thongke":
         return this.cmdOnline(chatId);
+      case "tatthongke":
+        return this.cmdStopStats(chatId);
     }
   }
 
@@ -562,9 +586,61 @@ export class Coordinator {
     await this.tg.sendMessage(chatId, `Đã nhắc ${assignment.slot} về việc #${assignmentId}.`);
   }
 
+  private statsUpdaterStub() {
+    if (!this.statsUpdater) return null;
+    return this.statsUpdater.get(this.statsUpdater.idFromName(STATS_UPDATER_NAME));
+  }
+
   private async cmdOnline(chatId: number): Promise<void> {
+    const stub = this.statsUpdaterStub();
+    if (stub) {
+      try {
+        // Bật tự cập nhật: tạo/sửa tin ghim ngay + hẹn alarm 15 phút/lần.
+        const res = await stub.fetch("https://stats-updater/ensure", { method: "POST" });
+        const body = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          state?: { messageId?: number | null; pinned?: boolean };
+        } | null;
+        if (res.ok && body?.ok && body.state?.messageId) {
+          await this.tg.sendMessage(
+            chatId,
+            body.state.pinned
+              ? "📊 Đã bật tự động cập nhật thống kê: tin ghim ở trên sẽ tự sửa số liệu mỗi 15 phút. Gửi /tatthongke để tắt."
+              : "📊 Đã bật tự động cập nhật thống kê mỗi 15 phút (bot chưa ghim được tin, anh ghim tay giúp em tin thống kê mới nhất nhé). Gửi /tatthongke để tắt.",
+          );
+          return;
+        }
+        console.error("cmdOnline: StatsUpdater ensure không tạo được tin", res.status);
+      } catch (err) {
+        console.error(
+          `cmdOnline: StatsUpdater ensure lỗi: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      // Updater lỗi: vẫn trả báo cáo trực tiếp như cũ.
+    }
     const report = await buildOnlineReport(this.statsFetch, this.statsUrls);
     await this.tg.sendMessage(chatId, report);
+  }
+
+  private async cmdStopStats(chatId: number): Promise<void> {
+    const stub = this.statsUpdaterStub();
+    if (!stub) {
+      await this.tg.sendMessage(chatId, "⚠️ Tự động cập nhật thống kê chưa được cấu hình.");
+      return;
+    }
+    try {
+      const res = await stub.fetch("https://stats-updater/stop", { method: "POST" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await this.tg.sendMessage(
+        chatId,
+        "🛑 Đã tắt tự động cập nhật thống kê. Tin ghim giữ nguyên số liệu lần cuối; gửi /online để bật lại.",
+      );
+    } catch (err) {
+      console.error(
+        `cmdStopStats lỗi: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      await this.tg.sendMessage(chatId, "⚠️ Tắt tự động cập nhật thất bại, anh thử lại sau nhé.");
+    }
   }
 
   // ---------- Callbacks ----------

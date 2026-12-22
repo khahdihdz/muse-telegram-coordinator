@@ -41,25 +41,42 @@ export class TelegramClient {
     this.token = (token ?? "").trim();
   }
 
-  private async call(method: string, payload: Record<string, unknown>): Promise<void> {
+  private async callRaw(
+    method: string,
+    payload: Record<string, unknown>,
+  ): Promise<{ ok: boolean; result?: unknown; description?: string }> {
     try {
       const res = await this.fetchFn(`https://api.telegram.org/bot${this.token}/${method}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        console.error(`Telegram ${method} failed`, res.status, body.slice(0, 300));
-      } else {
-        console.log(`Telegram ${method} ok`, res.status);
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        result?: unknown;
+        description?: string;
+      } | null;
+      if (!res.ok || body?.ok !== true) {
+        console.error(
+          `Telegram ${method} failed`,
+          res.status,
+          (body?.description ?? "").slice(0, 300),
+        );
+        return { ok: false, description: body?.description };
       }
+      console.log(`Telegram ${method} ok`, res.status);
+      return { ok: true, result: body.result };
     } catch (err) {
       // Không để lỗi gửi tin làm sập webhook; Telegram sẽ không retry vô hạn.
       console.error(
         `Telegram ${method} fetch error: ${err instanceof Error ? err.message : String(err)}`,
       );
+      return { ok: false, description: err instanceof Error ? err.message : String(err) };
     }
+  }
+
+  private async call(method: string, payload: Record<string, unknown>): Promise<void> {
+    await this.callRaw(method, payload);
   }
 
   async sendMessage(
@@ -77,6 +94,58 @@ export class TelegramClient {
       payload.reply_markup = { inline_keyboard: buttons };
     }
     await this.call("sendMessage", payload);
+  }
+
+  /** Gửi tin và trả message_id (null nếu gửi thất bại). */
+  async sendMessageWithId(chatId: number, text: string): Promise<number | null> {
+    const res = await this.callRaw("sendMessage", {
+      chat_id: chatId,
+      text,
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+    });
+    const id = (res.result as { message_id?: unknown } | undefined)?.message_id;
+    return res.ok && typeof id === "number" ? id : null;
+  }
+
+  /**
+   * Sửa nội dung tin đã gửi.
+   * "gone" = tin không còn tồn tại/không sửa được nữa, cần gửi tin mới.
+   */
+  async editMessageText(
+    chatId: number,
+    messageId: number,
+    text: string,
+  ): Promise<"ok" | "not-modified" | "gone" | "error"> {
+    const res = await this.callRaw("editMessageText", {
+      chat_id: chatId,
+      message_id: messageId,
+      text,
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+    });
+    if (res.ok) return "ok";
+    const desc = (res.description ?? "").toLowerCase();
+    if (desc.includes("message is not modified")) return "not-modified";
+    if (
+      desc.includes("message to edit not found") ||
+      desc.includes("message can't be edited") ||
+      desc.includes("message_id_invalid") ||
+      desc.includes("message identifier is not specified")
+    ) {
+      return "gone";
+    }
+    return "error";
+  }
+
+  /** Ghim tin; false nếu không có quyền ghim (vẫn sửa tin bình thường). */
+  async pinChatMessage(chatId: number, messageId: number): Promise<boolean> {
+    const res = await this.callRaw("pinChatMessage", {
+      chat_id: chatId,
+      message_id: messageId,
+      disable_notification: true,
+    });
+    return res.ok;
   }
 
   async answerCallback(callbackQueryId: string, text?: string): Promise<void> {

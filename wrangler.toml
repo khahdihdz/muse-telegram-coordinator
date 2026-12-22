@@ -21,6 +21,27 @@ database_name = "muse-telegram-coordinator"
 database_id = "f7bc2e12-dee7-42ff-9ecd-176beb7cd0e2"
 migrations_dir = "migrations"
 
+# Service binding nội bộ tới hai worker thống kê cho lệnh /online.
+# Cloudflare chặn worker gọi địa chỉ workers.dev của worker khác cùng tài
+# khoản, nên phải đi đường nội bộ này thay vì fetch URL công khai.
+[[services]]
+binding = "SIGNALING"
+service = "cotyphu-signaling"
+
+[[services]]
+binding = "LAUGAME_STATS"
+service = "laugame-stats"
+
+# Durable Object tự sửa tin thống kê ghim mỗi 15 phút bằng alarm
+# (không dùng cron vì đã hết 5 slot cron của Workers Free).
+[[durable_objects.bindings]]
+name = "STATS_UPDATER"
+class_name = "StatsUpdater"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["StatsUpdater"]
+
 # Bật Workers Logs để chẩn đoán webhook (xem trong dashboard → Observability).
 [observability]
 enabled = true
