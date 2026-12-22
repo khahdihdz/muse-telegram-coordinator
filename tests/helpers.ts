@@ -136,7 +136,10 @@ export interface SentMessage {
   buttons?: { text: string; callback_data: string }[][];
 }
 
-export function makeHarness(adminIds = [999]) {
+export function makeHarness(
+  adminIds = [999],
+  options?: { statsFetch?: typeof fetch },
+) {
   const store = new MemoryStore();
   const sent: SentMessage[] = [];
   const callbackAnswers: string[] = [];
@@ -161,6 +164,7 @@ export function makeHarness(adminIds = [999]) {
   const coordinator = new Coordinator(store, tg, {
     adminIds,
     now: () => now,
+    statsFetch: options?.statsFetch,
   });
 
   let updateId = 1;

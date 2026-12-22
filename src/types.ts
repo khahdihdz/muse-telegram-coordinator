@@ -3,6 +3,9 @@ export interface Env {
   TELEGRAM_BOT_TOKEN: string;
   TELEGRAM_WEBHOOK_SECRET: string;
   ADMIN_TELEGRAM_IDS: string;
+  // Tùy chọn: ghi đè URL thống kê cho lệnh /online.
+  COTYPHU_STATS_URL?: string;
+  LAUGAME_STATS_URL?: string;
 }
 
 export type AssignmentStatus =

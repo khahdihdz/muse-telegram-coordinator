@@ -16,6 +16,7 @@ import {
   parseSlot,
   parseTaskCommand,
 } from "./parse";
+import { DEFAULT_STATS_URLS, buildOnlineReport, type StatsUrls } from "./stats";
 import type { InlineButton, TelegramClient, TelegramUpdate, TelegramUser } from "./telegram";
 import {
   OPEN_STATUSES,
@@ -47,16 +48,21 @@ const HELP_TEXT = [
   "/queue — việc đang mở",
   "/remind &lt;mã việc&gt; — nhắc worker thủ công",
   "/cancel &lt;mã task&gt; — hủy task",
+  "/online — thống kê online Cờ Tỷ Phú 3D + Lẩu Game (alias /thongke)",
 ].join("\n");
 
 export interface CoordinatorOptions {
   adminIds: number[];
   now?: () => number;
+  statsFetch?: typeof fetch;
+  statsUrls?: StatsUrls;
 }
 
 export class Coordinator {
   private readonly adminIds: number[];
   private readonly now: () => number;
+  private readonly statsFetch: typeof fetch;
+  private readonly statsUrls: StatsUrls;
 
   constructor(
     private readonly store: Store,
@@ -65,14 +71,23 @@ export class Coordinator {
   ) {
     this.adminIds = options.adminIds;
     this.now = options.now ?? (() => Date.now());
+    this.statsFetch = options.statsFetch ?? fetch;
+    this.statsUrls = options.statsUrls ?? DEFAULT_STATS_URLS;
   }
 
   static fromEnv(
     store: Store,
     tg: TelegramClient,
     adminIdsRaw: string | undefined,
+    statsEnv?: { COTYPHU_STATS_URL?: string; LAUGAME_STATS_URL?: string },
   ): Coordinator {
-    return new Coordinator(store, tg, { adminIds: parseAdminIds(adminIdsRaw) });
+    return new Coordinator(store, tg, {
+      adminIds: parseAdminIds(adminIdsRaw),
+      statsUrls: {
+        cotyphu: statsEnv?.COTYPHU_STATS_URL || DEFAULT_STATS_URLS.cotyphu,
+        laugame: statsEnv?.LAUGAME_STATS_URL || DEFAULT_STATS_URLS.laugame,
+      },
+    });
   }
 
   private isAdmin(userId: number): boolean {
@@ -123,6 +138,8 @@ export class Coordinator {
       case "queue":
       case "cancel":
       case "remind":
+      case "online":
+      case "thongke":
         if (!this.isAdmin(user.id)) {
           await this.tg.sendMessage(chatId, "⛔ Lệnh này chỉ dành cho admin.");
           return;
@@ -157,6 +174,9 @@ export class Coordinator {
         return this.cmdCancel(chatId, rest);
       case "remind":
         return this.cmdRemind(chatId, rest);
+      case "online":
+      case "thongke":
+        return this.cmdOnline(chatId);
     }
   }
 
@@ -540,6 +560,11 @@ export class Coordinator {
     );
     await this.store.updateAssignment(assignmentId, { lastRemindedAt: this.now() }, this.now());
     await this.tg.sendMessage(chatId, `Đã nhắc ${assignment.slot} về việc #${assignmentId}.`);
+  }
+
+  private async cmdOnline(chatId: number): Promise<void> {
+    const report = await buildOnlineReport(this.statsFetch, this.statsUrls);
+    await this.tg.sendMessage(chatId, report);
   }
 
   // ---------- Callbacks ----------

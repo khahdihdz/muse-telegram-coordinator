@@ -51,6 +51,7 @@ export async function handleFetch(request: Request, env: Env): Promise<Response>
     new D1Store(env.DB),
     new TelegramClient(env.TELEGRAM_BOT_TOKEN),
     env.ADMIN_TELEGRAM_IDS,
+    env,
   );
   try {
     await coordinator.handleUpdate(update);
@@ -71,6 +72,7 @@ export default {
       new D1Store(env.DB),
       new TelegramClient(env.TELEGRAM_BOT_TOKEN),
       env.ADMIN_TELEGRAM_IDS,
+      env,
     );
     await coordinator.runCron();
   },
